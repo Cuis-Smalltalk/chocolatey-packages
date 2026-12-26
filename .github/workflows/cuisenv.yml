@@ -1,0 +1,33 @@
+name: cuisenv
+on:
+  push:
+    paths: ["cuisenv/**"]
+  pull_request:
+    paths: ["cuisenv/**"]
+  workflow_dispatch:
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - id: package
+        run: echo "version=$(([xml](Get-Content cuisenv/cuisenv.nuspec)).package.metadata.version)" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@v7
+        with:
+          repository: Cuis-Smalltalk/cuisenv
+          ref: v${{ steps.package.outputs.version }}
+          path: cuisenv/source
+
+      - run: choco pack cuisenv/cuisenv.nuspec
+      - run: choco install cuisenv --yes --source ".;https://community.chocolatey.org/api/v2/"
+      - run: if ((cuisenv --version) -ne "cuisenv ${{ steps.package.outputs.version }}") { exit 1 }
+      - run: if (!(cuis -s cuisenv/source/test/PrintVersion.st | Select-String "Hello from Cuis")) { exit 1 }
+      - run: choco uninstall cuisenv --yes
+      - run: if (Get-Command cuis, cuisenv -ErrorAction Ignore) { exit 1 }
+
+      - name: Publish
+        if: github.ref == 'refs/heads/main'
+        run: choco push cuisenv.${{ steps.package.outputs.version }}.nupkg --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY
+        env:
+          CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
