@@ -22,6 +22,7 @@ jobs:
       - run: choco pack cuisenv/cuisenv.nuspec
       - run: choco install cuisenv --yes --source ".;https://community.chocolatey.org/api/v2/"
       - run: if ((cuisenv --version) -ne "cuisenv ${{ steps.package.outputs.version }}") { exit 1 }
+      - run: cuisenv use
       - run: if (!(cuis -s cuisenv/source/test/PrintVersion.st | Select-String "Hello from Cuis")) { exit 1 }
       - run: choco uninstall cuisenv --yes
       - run: if (Get-Command cuis, cuisenv -ErrorAction Ignore) { exit 1 }
